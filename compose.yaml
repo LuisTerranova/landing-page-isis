@@ -35,20 +35,22 @@
       - RESEND_SENDER_EMAIL=${RESEND_SENDER_EMAIL}
       - CPF_HASH_PEPPER=${CPF_HASH_PEPPER}
     healthcheck:
-      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8080/health"]
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "-O", "/dev/null", "http://localhost:8080/health"]
       interval: 10s
       timeout: 5s
       retries: 5
     depends_on:
         db-postgres:
           condition: service_healthy
-
-  tunnel:
-    image: cloudflare/cloudflared:latest
-    restart: always
-    command: tunnel run
-    environment:
-      - TUNNEL_TOKEN=${TUNNEL_TOKEN}
+    networks:
+      default:
+      cloudflare-tunnel:
+        aliases:
+          - isis-app
 
 volumes:
   pgdata:
+
+networks:
+  cloudflare-tunnel:
+    external: true
