@@ -30,9 +30,19 @@ jobs:
         run: |
           echo "${{ secrets.ENV_FILE }}" > .env
 
+      - name: Check shared tunnel network
+        run: |
+          docker network inspect cloudflare-tunnel >/dev/null 2>&1 || {
+            echo "Rede cloudflare-tunnel ausente. Suba /opt/infra/cloudflared primeiro." >&2
+            exit 1
+          }
+
       - name: Build and Restart Docker
         run: |
           docker compose build
-          docker compose up -d
+          docker compose up -d --remove-orphans
           docker image prune -f
-          rm -f .env
+
+      - name: Cleanup .env
+        if: always()
+        run: rm -f .env
