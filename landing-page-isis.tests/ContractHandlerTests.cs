@@ -386,6 +386,52 @@ public class ContractHandlerTests
     }
 
     [Fact]
+    public async Task VerifyCpfDigits_ShouldAcceptFormattedFullCpf()
+    {
+        await using var context = GetDatabaseContext();
+        var handler = CreateHandler(context);
+        var contract = CreateValidContract("529.982.247-25");
+        contract.Status = ContractStatus.AguardandoAceitacao;
+        context.Contracts.Add(contract);
+        await context.SaveChangesAsync();
+
+        var result = await handler.VerifyCpfDigits(contract.Id, "529.982.247-25");
+
+        Assert.True(result);
+    }
+
+    [Fact]
+    public async Task VerifyCpfDigits_ShouldFallbackToLinkedPatientCpf()
+    {
+        await using var context = GetDatabaseContext();
+        var handler = CreateHandler(context);
+        var patient = new Patient
+        {
+            Name = "Paciente Vinculado",
+            Cpf = "52998224725",
+            Phone = "11999998888",
+        };
+        context.Patients.Add(patient);
+
+        var contract = new Contract
+        {
+            PrimaryPatient = new ContractParticipantInfo
+            {
+                Name = "Paciente Vinculado",
+                Phone = "11999998888",
+            },
+            PatientId = patient.Id,
+            Status = ContractStatus.AguardandoAceitacao,
+        };
+        context.Contracts.Add(contract);
+        await context.SaveChangesAsync();
+
+        var result = await handler.VerifyCpfDigits(contract.Id, "529.982.247-25");
+
+        Assert.True(result);
+    }
+
+    [Fact]
     public async Task UpdateContract_ShouldReturnTrue_WhenValid()
     {
         await using var context = GetDatabaseContext();

@@ -73,26 +73,60 @@ window.monitorContractScroll = function(element, dotNetRef) {
     if (!element) return;
 
     var fired = false;
-    var threshold = 30;
+    var threshold = 2;
 
     function checkScroll() {
         if (fired) return;
-        if (element.scrollTop + element.clientHeight >= element.scrollHeight - threshold) {
+        var reachedBottom =
+            element.scrollHeight <= element.clientHeight ||
+            element.scrollTop + element.clientHeight >= element.scrollHeight - threshold;
+        if (reachedBottom) {
             fired = true;
             dotNetRef.invokeMethodAsync('OnScrolledToBottom');
+            cleanup(false);
         }
     }
 
-    element.addEventListener('scroll', checkScroll);
-    var poll = setInterval(checkScroll, 300);
-
-    setTimeout(function () {
-        checkScroll();
-        if (fired) clearInterval(poll);
-    }, 500);
-
-    element._stopScrollPoll = function () {
+    function cleanup(removeDotNetReference) {
         clearInterval(poll);
         element.removeEventListener('scroll', checkScroll);
-    };
+        element.removeEventListener('scrollend', checkScroll);
+        if (resizeObserver) resizeObserver.disconnect();
+        if (mutationObserver) mutationObserver.disconnect();
+        if (removeDotNetReference) {
+            try { dotNetRef.dispose(); } catch (_) {}
+        }
+        delete element._stopScrollMonitor;
+    }
+
+    element.addEventListener('scroll', checkScroll);
+    element.addEventListener('scrollend', checkScroll);
+    var poll = setInterval(checkScroll, 300);
+    var resizeObserver = typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(checkScroll)
+        : null;
+    var mutationObserver = typeof MutationObserver !== 'undefined'
+        ? new MutationObserver(checkScroll)
+        : null;
+
+    if (resizeObserver) resizeObserver.observe(element);
+    if (mutationObserver) {
+        mutationObserver.observe(element, {
+            childList: true,
+            subtree: true,
+            characterData: true
+        });
+    }
+    element._stopScrollMonitor = function () { cleanup(true); };
+
+    requestAnimationFrame(function () {
+        checkScroll();
+        setTimeout(checkScroll, 500);
+    });
+}
+
+window.detachContractScroll = function(element) {
+    if (element && typeof element._stopScrollMonitor === 'function') {
+        element._stopScrollMonitor();
+    }
 }

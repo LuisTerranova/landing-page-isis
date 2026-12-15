@@ -541,12 +541,51 @@ public class ContractHandler(
         var contract = await context
             .Contracts.AsNoTracking()
             .FirstOrDefaultAsync(c => c.Id == contractId);
-        if (contract == null || string.IsNullOrEmpty(contract.PrimaryPatient.Cpf))
+        var cpf = await GetCpfForContract(contract);
+        if (contract == null || string.IsNullOrEmpty(cpf))
             return true;
 
-        var digits = new string(contract.PrimaryPatient.Cpf.Where(char.IsDigit).ToArray());
-        var lastThree = digits.Length >= 3 ? digits[^3..] : digits;
-        return inputDigits.Trim() == lastThree;
+        var cpfDigits = CpfValidator.Strip(cpf);
+        var suppliedDigits = CpfValidator.Strip(inputDigits);
+        return suppliedDigits.Length == 11 && suppliedDigits == cpfDigits;
+    }
+
+    private async Task<string?> GetCpfForContract(Contract? contract)
+    {
+        if (contract == null)
+            return null;
+
+        if (!string.IsNullOrEmpty(contract.PrimaryPatient.Cpf))
+            return contract.PrimaryPatient.Cpf;
+
+        if (contract.PatientId.HasValue)
+        {
+            var patient = await context.Patients
+                .AsNoTracking()
+                .FirstOrDefaultAsync(p => p.Id == contract.PatientId.Value);
+            if (!string.IsNullOrEmpty(patient?.Cpf))
+                return patient.Cpf;
+        }
+
+        if (contract.CoupleId.HasValue)
+        {
+            var couple = await context.Couples
+                .AsNoTracking()
+                .Include(c => c.Patient1)
+                .Include(c => c.Patient2)
+                .FirstOrDefaultAsync(c => c.Id == contract.CoupleId.Value);
+            if (couple != null)
+            {
+                if (!string.IsNullOrEmpty(couple.PayerCpf))
+                    return couple.PayerCpf;
+                if (!string.IsNullOrEmpty(couple.Patient1.Cpf))
+                    return couple.Patient1.Cpf;
+                if (!string.IsNullOrEmpty(couple.Patient2.Cpf))
+                    return couple.Patient2.Cpf;
+            }
+        }
+
+        return null;
     }
 
     private async Task<HandlerResult> ValidateAndHashParticipant(

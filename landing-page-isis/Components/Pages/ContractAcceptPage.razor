@@ -61,20 +61,18 @@
             <MudIcon Icon="@Icons.Material.Filled.Lock" Color="Color.Primary" Size="Size.Large" />
             <MudText Typo="Typo.h5" Style="color: #284B32; font-weight: 700;" Class="mt-4">Confirme sua identidade</MudText>
             <MudText Typo="Typo.body1" Class="mt-4 mb-6">
-                Para sua segurança, confirme os <strong>3 últimos dígitos</strong> do CPF cadastrado.
+                Para sua segurança, digite o <strong>CPF completo</strong> cadastrado.
             </MudText>
  
-<MudStack Row="false" AlignItems="AlignItems.Center" Style="gap: 8px;">
-                <MudText Typo="Typo.body2">
-                    CPF: <strong>XXX.XXX.XXX-</strong>
-                </MudText>
-
+            <MudStack Row="false" AlignItems="AlignItems.Center" Style="gap: 8px;">
                 <MudTextField T="string"
                               Variant="Variant.Outlined"
-                              Label="Últimos 3 dígitos"
+                              Label="CPF completo"
                               @bind-Value="_cpfInput"
-                              MaxLength="3"
-                              Style="width: 160px;"
+                              MaxLength="14"
+                              InputMode="InputMode.numeric"
+                              data-cpf-mask="true"
+                              Style="width: 220px;"
                               Error="@(!string.IsNullOrEmpty(_cpfError))"
                               ErrorText="@_cpfError" />
 
@@ -199,6 +197,7 @@ private bool _cpfVerified;
  
 public void Dispose()
     {
+        _ = Js.InvokeVoidAsync("detachContractScroll", _contractDiv);
         _dotNetRef?.Dispose();
     }
  
