@@ -7,7 +7,7 @@ window.togglePassword = function() {
             x.type = "password";
         }
     }
-}
+};
 
 // CPF mask applied in the browser. MudBlazor's Mask is implemented in C# and needs a
 // server round-trip per keystroke to move the caret, which drops/overwrites digits on Blazor Server.
